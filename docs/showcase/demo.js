@@ -15,7 +15,7 @@
   let toastTimer;
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const showToast = text => { const el = document.getElementById('toast'); el.textContent = text; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2800); };
-  const remember = () => { state.history.push(JSON.stringify(state.nodes)); if (state.history.length > 30) state.history.shift(); };
+  const remember = () => { state.history.push(JSON.stringify({ nodes: state.nodes, stage: state.stage })); if (state.history.length > 30) state.history.shift(); };
   const setView = view => { state.view = ['home','quick','director'].includes(view) ? view : 'home'; render(); };
   function renderHome() {
     return `<div class="home"><h1>每个好作品，<br>从一个清晰的想法开始。</h1><div class="launch-grid">
@@ -93,7 +93,7 @@
     if(target.dataset.add){remember();const type=target.dataset.add;const canvas=document.getElementById('canvas');addNode(type,type==='text'?'新的文本节点':type==='image'?'新的图片示例':'新的视频示例',Math.max(0,(canvas.clientWidth/2-state.pan.x)/state.scale-130),Math.max(0,(canvas.clientHeight/2-state.pan.y)/state.scale-100),{content:'在对话中推进创作，也可以自由添加与整理节点。'});render();return;}
     if(target.dataset.tool){state.tool=target.dataset.tool;render();return;}
     if(target.id==='delete-nodes'){if(!state.selected.size)return;remember();state.nodes=state.nodes.filter(n=>!state.selected.has(n.id));state.selected.clear();state.settings=null;render();showToast('节点已删除，可以点击 ↶ 撤销。');return;}
-    if(target.id==='undo'){const last=state.history.pop();if(last){state.nodes=JSON.parse(last);state.selected.clear();state.settings=null;render();}return;}
+    if(target.id==='undo'){const last=state.history.pop();if(last){const snapshot=JSON.parse(last);state.nodes=snapshot.nodes;state.stage=snapshot.stage;state.selected.clear();state.settings=null;render();}return;}
     if(target.id==='zoom-in'||target.id==='zoom-out'){state.scale=Math.max(.25,Math.min(1.6,state.scale+(target.id==='zoom-in'?.1:-.1)));render();return;}
     if(target.id==='fit'){fitCanvas();render();return;}
     if(target.dataset.saveNode){const id=target.dataset.saveNode;const node=state.nodes.find(n=>n.id===id);const prompt=document.querySelector(`[data-prompt="${id}"]`);if(node&&prompt){remember();node.prompt=prompt.value;state.settings=null;render();showToast('示例设置已更新，没有发起生成。');}}
